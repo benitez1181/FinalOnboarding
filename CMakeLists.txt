@@ -66,3 +66,14 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 
     # Add user defined libraries
 )
+
+# Custom command to flash 
+
+set(OPENOCD_TARGET stm32f4x.cfg)
+
+add_custom_target(flash
+    COMMAND openocd -f interface/stlink.cfg -f target/${OPENOCD_TARGET}
+            -c "program $<TARGET_FILE:${CMAKE_PROJECT_NAME}> verify reset exit"
+    DEPENDS ${CMAKE_PROJECT_NAME}
+    USES_TERMINAL 
+)
