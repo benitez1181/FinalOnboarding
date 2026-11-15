@@ -199,5 +199,11 @@ void SysTick_Handler(void)
 /******************************************************************************/
 
 /* USER CODE BEGIN 1 */
+void EXTI0_IRQn(){
+  HAL_GPIO_EXTI_Callback(GPIO_PIN_0);
+}
 
+void EXTI_IRQn(){
+  HAL_GPIO_EXTI_Callback(GPIO_PIN_1);
+}
 /* USER CODE END 1 */

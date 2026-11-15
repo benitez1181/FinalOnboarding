@@ -44,6 +44,8 @@ CAN_HandleTypeDef hcan1;
 
 /* USER CODE BEGIN PV */
 IWDG_HandleTypeDef hiwdg;
+volatile uint8_t imd_flag = false;
+volatile uint8_t bms_flag = false;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -108,11 +110,6 @@ int main(void)
       send_can(HEARTBEAT, data, 8);
       last_time = current;
     }
-
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_SET);
-    HAL_Delay(1000);
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_RESET);
-    HAL_Delay(1000);
     HAL_IWDG_Refresh(&hiwdg);
     /* USER CODE BEGIN 3 */
   }
@@ -238,8 +235,8 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pins : PB0 PB1 */
   GPIO_InitStruct.Pin = GPIO_PIN_0|GPIO_PIN_1;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
@@ -247,6 +244,7 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
   /* USER CODE END MX_GPIO_Init_2 */
 }
 
@@ -259,9 +257,20 @@ static void MX_IWDG_Init(void){
   if(HAL_IWDG_Init(&hiwdg) != HAL_OK){
     Error_Handler();
   }
-
 }
-/* USER CODE END 4 */
+
+void HAL_GPIO_EXIT_Callback(uint16_t pin){
+  switch(pin){
+    case GPIO_PIN_0:
+      bms_flag = HAL_GPIO_ReadPin(GPIO_PIN_0);
+      break;
+    case GPIO_PIN_1:
+      imd_flag = HAL_GPIO_ReadPin(GPIO_PIN_1);
+      break;
+  }
+}
+/* USER CODE END 4 
+*/
 
 /**
   * @brief  This function is executed in case of error occurrence.
