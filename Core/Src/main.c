@@ -44,8 +44,9 @@ CAN_HandleTypeDef hcan1;
 
 /* USER CODE BEGIN PV */
 IWDG_HandleTypeDef hiwdg;
-volatile uint8_t imd_flag = false;
-volatile uint8_t bms_flag = false;
+volatile uint8_t error_flag = 3;
+volatile uint32_t fault_ts = 0;
+volatile bool fault_detected = false;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -71,7 +72,10 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-  static uint8_t data[8];
+  static uint8_t heart_data[8] = {0};
+  static uint8_t error_data[8] = {0};
+  heart_data[0] = 0b00000011;
+
   static uint32_t last_time = 0;
   /* USER CODE END 1 */
 
@@ -107,9 +111,24 @@ int main(void)
     uint32_t current = HAL_GetTick();
 
     if((current - last_time) >= 100U){
-      send_can(HEARTBEAT, data, 8);
+      heart_data[0] = error_flag & 0x03;
+      parse_time(&current, heart_data);
+      heart_data[1]++;
+
+      send_can(HEARTBEAT, heart_data, 8);
       last_time = current;
     }
+
+    if((error_flag < 3) & fault_detected){
+      fault_detected = false;
+      error_data[0] = error_flag;
+      parse_time(&fault_ts, error_data);
+      heart_data[2]++;
+      error_data[2]++;
+
+      send_can(FAULT, error_data, 8);
+    }
+
     HAL_IWDG_Refresh(&hiwdg);
     /* USER CODE BEGIN 3 */
   }
@@ -240,11 +259,15 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
-  GPIO_InitStruct.Pin = GPIO_PIN_5;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+  // GPIO_InitStruct.Pin = GPIO_PIN_5;
+  // GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  // GPIO_InitStruct.Pull = GPIO_NOPULL;
+  // HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
+  HAL_NVIC_SetPriority(EXTI0_IRQn, 1, 0);
+  HAL_NVIC_EnableIRQ(EXTI0_IRQn);
+  HAL_NVIC_SetPriority(EXTI1_IRQn, 1, 0);
+  HAL_NVIC_EnableIRQ(EXTI1_IRQn);
   /* USER CODE END MX_GPIO_Init_2 */
 }
 
@@ -260,15 +283,21 @@ static void MX_IWDG_Init(void){
 }
 
 void HAL_GPIO_EXIT_Callback(uint16_t pin){
-  switch(pin){
-    case GPIO_PIN_0:
-      bms_flag = HAL_GPIO_ReadPin(GPIO_PIN_0);
-      break;
-    case GPIO_PIN_1:
-      imd_flag = HAL_GPIO_ReadPin(GPIO_PIN_1);
-      break;
+  fault_ts = HAL_GetTick();
+
+  if(pin == GPIO_PIN_0){
+    if(!HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0))
+      fault_detected = true;
+    error_flag = (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0) << 0) | error_flag;
+  }
+
+  if(pin == GPIO_PIN_1){
+    if(!HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_1))
+      fault_detected = true;
+    error_flag = (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_1) << 1) | error_flag;  
   }
 }
+
 /* USER CODE END 4 
 */
 

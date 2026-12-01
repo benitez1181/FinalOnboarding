@@ -27,3 +27,12 @@ HAL_StatusTypeDef send_can(uint16_t id, uint8_t data[], uint8_t size){
 
     return HAL_CAN_AddTxMessage(can_h, &txHeader, (uint8_t *)data, &mailbox);
 }
+
+void parse_time(uint32_t * timeStamp, uint8_t data[]){
+    uint32_t ts = *timeStamp;
+
+    data[4] = (ts >> 0) & (0xFF);
+    data[5] = (ts >> 8) & (0xFF);
+    data[6] = (ts >> 16) & (0xFF);
+    data[7] = (ts >> 24) & (0xFF);
+}
