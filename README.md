@@ -5,7 +5,7 @@ Status Update: 0x500
 Fault Detected: 0x4FF
 
 **CAN Data Frame**
-Status Update Frame
+Status Update Frame:
 	- 1st byte: 0-bit = BMS_FAULT, 1-bit = IMD_FAULT (HIGH/OK)
 	- 2nd byte: Heartbeat counter
 	- 3rd byte: Fault counter 
