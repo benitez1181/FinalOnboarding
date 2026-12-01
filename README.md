@@ -1,9 +1,10 @@
 # CAN Data Frame
 
-**CAN ID:**
+**CAN ID**
+```
 Status Update: 0x500
 Fault Detected: 0x4FF
-
+```
 **CAN Data Frame**
 
 Status Update Frame:
